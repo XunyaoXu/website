@@ -1,0 +1,39 @@
+---
+title: "What Is a House Worth in Ames?"
+subtitle: "How much can property details improve on a citywide price estimate?"
+author: "Xunyao Xu"
+date: "2026-12-07"
+categories: [machine learning, housing]
+---
+
+Imagine touring two homes in Ames, Iowa, in 2010. One is a small bungalow with an unfinished basement. The other has twice as much living space and a newer kitchen. If all you knew about the market was the median sale price from the previous four years, your estimate for both homes would be exactly the same: **$161,500**. That number gives a buyer somewhere to start. The question is how much closer a buyer could get to the eventual sale price using details already available during a showing.
+
+I tested that idea using 2,930 residential sales from the Ames Assessor’s Office. For each home, I selected 15 characteristics that a buyer could observe or look up before closing, including above-ground living area, basement size, construction year, neighborhood, and quality ratings. The outcome I wanted to predict was the final sale price in dollars. [Data and documentation](https://doi.org/10.1080/10691898.2011.11889627)
+
+## What would a buyer have known at the time?
+
+The date of the showing matters. A model estimating a price in early 2010 could have learned from sales in 2009, but a sale later in 2010 would still be in the future. I therefore reserved the 341 sales recorded in 2010 for one final test. The remaining 2,589 sales, from 2006 through 2009, supplied the historical information available to all three approaches.
+
+My first approach assigned every home the training median of $161,500. The median is a natural benchmark here because it gives the smallest possible average absolute error among constant predictions on the training data. To beat it on future sales, a model would have to learn something about which homes sell above or below that figure.
+
+I tried two ways to learn those differences. A random forest builds many decision trees using different samples of homes and averages their estimates. Gradient boosting builds trees in sequence. If its first few trees consistently underprice a particular kind of home, later trees can learn to correct part of that error. Both can capture patterns such as an extra bedroom carrying different information in a small bungalow and a much larger house.
+
+To choose the settings, I rehearsed the prediction task on earlier years. I trained on 2006 and predicted 2007, then added 2007 to training and predicted 2008, and repeated the process for 2009. I tuned each algorithm using its average validation error in dollars. Gradient boosting edged out the forest by only $180 per sale on that measure. That gave me a reason to select boosting, but little reason to expect a dramatic difference between the two on new homes.
+
+## How close were the estimates?
+
+{{< include results/test_table.md >}}
+
+On the 2010 sales, the median benchmark missed the closing price by **$52,386** on average, counting an overestimate and an underestimate of the same size equally. The random forest brought that figure down to **$16,879**. Gradient boosting lowered it another **$1,099**, to **$15,781**. For a buyer deciding what information to gather, the first improvement is the more interesting one. Accounting for the particular house cut the error by tens of thousands of dollars. The choice of tree algorithm mattered on a much smaller scale.
+
+Large pricing mistakes might matter especially to a buyer setting a budget. The table’s second measure, root mean squared error (RMSE), gives those mistakes extra weight. Boosting also ranked first on this measure, although its RMSE of $23,261 was substantially higher than its MAE. The $15,781 average is therefore a guide to the scale of the errors, not a promise about any individual house.
+
+## Which details did the model use?
+
+![Increase in average pricing error when one characteristic is shuffled across 2010 homes.](results/feature_importance.png)
+
+I returned to the two homes from the opening question by asking what would happen if the model lost track of which living area belonged to which house. I shuffled that column across the 2010 homes, kept the other details in place, and repeated the exercise 20 times. The average error rose by about **$9,819**. Scrambling the overall quality rating had almost the same effect, about **$9,781**. Basement area came next at roughly **$5,211**. These dollar amounts describe the cost of scrambling information in the model. They cannot tell a homeowner what a kitchen renovation would add to a sale price.
+
+For a first estimate in this market, I would use gradient boosting. It earned that choice on earlier years and held up on the 2010 sales. I would start by checking the recorded living area and quality rating, since the predictions relied heavily on both. The test covers one city and sales only through July 2010. Within that window, the value of knowing which house you were looking at was about **$36,600 less error per sale** compared with quoting everyone the same citywide median.
+
+[Analysis code](analysis.py) · [Replication instructions](README.md)

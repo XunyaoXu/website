@@ -1,0 +1,3 @@
+Model,CV MAE,model__max_features,model__min_samples_leaf,model__learning_rate,model__max_depth,model__n_estimators
+Random forest,16993.54489416061,0.5,1.0,,,
+Gradient boosting,16813.516032665753,,,0.08,3.0,400.0
